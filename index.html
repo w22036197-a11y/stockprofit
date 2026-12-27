@@ -340,6 +340,7 @@ function closeAuth() {
   $("authBg").style.display="none";
 }
 async function signInWithGoogle() {
+  alert("Google-Funktion wurde gestartet!");
     const { error } = await db.auth.signInWithOAuth({
         provider: "google",
         options: {
