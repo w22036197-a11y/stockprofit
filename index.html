@@ -7,6 +7,29 @@
 <title>StockProfit – Aktien Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+  .google-button {
+  width: 100%;
+  margin: 12px 0 18px;
+  background: #ffffff;
+  color: #333333;
+  border: 1px solid #dadce0;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.google-button:hover {
+  background: #f5f5f5;
+  border-color: #b8b8b8;
+}
+
+.google-icon {
+  font-size: 19px;
+  font-weight: bold;
+  color: #4285f4;
+}
 :root {
   --bg:#0d1117;--panel:#161d27;--panel2:#202a38;
   --text:#f4f7fb;--muted:#929eae;--border:#293444;
@@ -137,7 +160,16 @@ footer{text-align:center;color:var(--muted);padding:35px}
   <div class="modal">
     <h2 id="authTitle">Anmelden</h2>
 
-    <label>E-Mail</label>
+<button class="google-button" onclick="signInWithGoogle()">
+  <span class="google-icon">G</span>
+  Mit Google anmelden
+</button>
+
+<div style="text-align:center;margin:5px 0 15px;color:var(--muted);font-size:13px;">
+  oder mit E-Mail anmelden
+</div>
+
+<label>E-Mail</label>
     <input id="email" type="email" autocomplete="email" placeholder="name@example.com">
 
     <label id="passwordLabel">Passwort</label>
@@ -304,7 +336,18 @@ function openAuth() {
 function closeAuth() {
   $("authBg").style.display="none";
 }
+async function signInWithGoogle() {
+    const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+            redirectTo: window.location.origin + window.location.pathname
+        }
+    });
 
+    if (error) {
+        alert("Google-Anmeldung fehlgeschlagen: " + error.message);
+    }
+}
 async function signUp() {
   if(!db) return status("Supabase ist noch nicht konfiguriert.","authStatus");
 
