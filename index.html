@@ -1,0 +1,396 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StockProfit – Aktien Dashboard</title>
+<style>
+:root {
+  --bg:#0d1117;
+  --panel:#161d27;
+  --panel2:#202a38;
+  --text:#f4f7fb;
+  --muted:#929eae;
+  --border:#293444;
+  --green:#21c78a;
+  --red:#ff6677;
+}
+body.light {
+  --bg:#f3f6fa;
+  --panel:#ffffff;
+  --panel2:#edf1f6;
+  --text:#17212f;
+  --muted:#64748b;
+  --border:#dce3eb;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+  transition:.2s;
+}
+header {
+  height:75px;
+  padding:0 6%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom:1px solid var(--border);
+}
+.logo {font-size:23px;font-weight:bold}
+.logo span {color:var(--green)}
+.controls {display:flex;gap:10px;align-items:center}
+button,select,input {
+  background:var(--panel2);
+  color:var(--text);
+  border:1px solid var(--border);
+  border-radius:9px;
+  padding:11px;
+}
+button {cursor:pointer}
+button:hover {border-color:var(--green)}
+main {max-width:1150px;margin:40px auto;padding:0 20px}
+.top {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+  flex-wrap:wrap;
+}
+h1 {margin:0 0 8px}
+.muted {color:var(--muted)}
+.add {
+  background:var(--green);
+  color:#071b13;
+  border:0;
+  font-weight:bold;
+  padding:13px 20px;
+}
+.stats {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:17px;
+  margin:30px 0;
+}
+.card {
+  background:var(--panel);
+  border:1px solid var(--border);
+  padding:23px;
+  border-radius:15px;
+}
+.card p {color:var(--muted);margin:0 0 15px}
+.value {font-size:27px;font-weight:bold}
+.green {color:var(--green)}
+.red {color:var(--red)}
+.section-title {margin:35px 0 15px}
+.stock {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+  padding:18px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:12px;
+  margin-bottom:12px;
+}
+.stock-info {flex:1}
+.stock-name {font-weight:bold;font-size:17px}
+.stock-symbol {color:var(--muted);font-size:13px;margin-top:5px}
+.stock-actions {display:flex;align-items:center;gap:10px}
+.delete {color:var(--red)}
+.empty {
+  text-align:center;
+  padding:50px 20px;
+  background:var(--panel);
+  border:1px dashed var(--border);
+  border-radius:15px;
+  color:var(--muted);
+}
+.modal-bg {
+  display:none;
+  position:fixed;
+  inset:0;
+  background:#000a;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+}
+.modal {
+  width:100%;
+  max-width:430px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:17px;
+  padding:25px;
+}
+.modal input {width:100%;margin:7px 0 15px}
+.modal label {font-size:13px;color:var(--muted)}
+.modal-buttons {display:flex;gap:10px;margin-top:10px}
+.modal-buttons button {flex:1}
+footer {
+  text-align:center;
+  color:var(--muted);
+  padding:35px;
+}
+@media(max-width:700px) {
+  .stats {grid-template-columns:1fr}
+  header {padding:0 15px}
+  .stock {flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Stock<span>Profit</span></div>
+  <div class="controls">
+    <select id="language" onchange="setLanguage()">
+      <option value="de">🇩🇪 DE</option>
+      <option value="en">🇬🇧 EN</option>
+      <option value="fr">🇫🇷 FR</option>
+      <option value="es">🇪🇸 ES</option>
+      <option value="it">🇮🇹 IT</option>
+      <option value="pt">🇵🇹 PT</option>
+      <option value="tr">🇹🇷 TR</option>
+      <option value="pl">🇵🇱 PL</option>
+      <option value="ja">🇯🇵 JA</option>
+      <option value="zh">🇨🇳 ZH</option>
+    </select>
+    <select id="currency" onchange="render()">
+      <option value="EUR">EUR €</option>
+      <option value="USD">USD $</option>
+      <option value="GBP">GBP £</option>
+      <option value="CHF">CHF</option>
+      <option value="JPY">JPY ¥</option>
+      <option value="CAD">CAD $</option>
+      <option value="AUD">AUD $</option>
+    </select>
+    <button onclick="toggleTheme()" id="themeButton">☀️</button>
+  </div>
+</header>
+
+<main>
+  <div class="top">
+    <div>
+      <h1 id="welcome">Mein Portfolio</h1>
+      <div class="muted" id="subtitle">Verfolge deine Aktien und Gewinne.</div>
+    </div>
+    <button class="add" onclick="openModal()">＋ <span id="addText">Aktie hinzufügen</span></button>
+  </div>
+
+  <div class="stats">
+    <div class="card">
+      <p id="investedLabel">Investiertes Kapital</p>
+      <div class="value" id="invested">0 €</div>
+    </div>
+    <div class="card">
+      <p id="currentLabel">Aktueller Wert</p>
+      <div class="value" id="current">0 €</div>
+    </div>
+    <div class="card">
+      <p id="profitLabel">Gesamtgewinn / Verlust</p>
+      <div class="value green" id="profit">0 €</div>
+      <p id="percentage">0 %</p>
+    </div>
+  </div>
+
+  <h2 class="section-title" id="stocksTitle">Meine Aktien</h2>
+  <div id="stockList">
+    <div class="empty" id="empty">
+      <div style="font-size:35px">📈</div>
+      <h3>Noch keine Aktien</h3>
+      <p>Füge deine erste Aktie hinzu.</p>
+    </div>
+  </div>
+</main>
+
+<footer>StockProfit · Portfolio Tracker</footer>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2 id="modalTitle">Aktie hinzufügen</h2>
+
+    <label id="nameLabel">Aktienname</label>
+    <input id="stockName" placeholder="z.B. Apple">
+
+    <label id="symbolLabel">Börsensymbol</label>
+    <input id="stockSymbol" placeholder="z.B. AAPL">
+
+    <label id="buyLabel">Kaufpreis pro Aktie</label>
+    <input id="buyPrice" type="number" min="0.000001" step="any" placeholder="180">
+
+    <label id="quantityLabel">Anzahl</label>
+    <input id="quantity" type="number" min="0.000001" step="any" placeholder="5">
+
+    <label id="currentLabelInput">Aktueller Preis (Testwert)</label>
+    <input id="currentPrice" type="number" min="0" step="any" placeholder="200">
+
+    <div class="modal-buttons">
+      <button onclick="closeModal()" id="cancelButton">Abbrechen</button>
+      <button class="add" onclick="addStock()" id="saveButton">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const translations = {
+de:{welcome:"Mein Portfolio",subtitle:"Verfolge deine Aktien und Gewinne.",add:"Aktie hinzufügen",invested:"Investiertes Kapital",current:"Aktueller Wert",profit:"Gesamtgewinn / Verlust",stocks:"Meine Aktien",empty:"Noch keine Aktien",emptySub:"Füge deine erste Aktie hinzu.",modal:"Aktie hinzufügen",name:"Aktienname",symbol:"Börsensymbol",buy:"Kaufpreis pro Aktie",quantity:"Anzahl",currentInput:"Aktueller Preis (Testwert)",cancel:"Abbrechen",save:"Speichern",delete:"Löschen",shares:"Aktien",error:"Bitte überprüfe deine Eingaben."},
+en:{welcome:"My Portfolio",subtitle:"Track your stocks and profits.",add:"Add stock",invested:"Invested capital",current:"Current value",profit:"Total profit / loss",stocks:"My stocks",empty:"No stocks yet",emptySub:"Add your first stock.",modal:"Add stock",name:"Stock name",symbol:"Stock symbol",buy:"Purchase price per share",quantity:"Quantity",currentInput:"Current price (test value)",cancel:"Cancel",save:"Save",delete:"Delete",shares:"shares",error:"Please check your entries."},
+fr:{welcome:"Mon portefeuille",subtitle:"Suivez vos actions et vos gains.",add:"Ajouter une action",invested:"Capital investi",current:"Valeur actuelle",profit:"Profit / perte total",stocks:"Mes actions",empty:"Aucune action",emptySub:"Ajoutez votre première action.",modal:"Ajouter une action",name:"Nom",symbol:"Symbole",buy:"Prix d'achat",quantity:"Quantité",currentInput:"Prix actuel (test)",cancel:"Annuler",save:"Enregistrer",delete:"Supprimer",shares:"actions",error:"Vérifiez vos données."},
+es:{welcome:"Mi cartera",subtitle:"Sigue tus acciones y ganancias.",add:"Añadir acción",invested:"Capital invertido",current:"Valor actual",profit:"Ganancia / pérdida total",stocks:"Mis acciones",empty:"Sin acciones todavía",emptySub:"Añade tu primera acción.",modal:"Añadir acción",name:"Nombre",symbol:"Símbolo",buy:"Precio de compra",quantity:"Cantidad",currentInput:"Precio actual (prueba)",cancel:"Cancelar",save:"Guardar",delete:"Eliminar",shares:"acciones",error:"Comprueba los datos."},
+it:{welcome:"Il mio portafoglio",subtitle:"Monitora azioni e profitti.",add:"Aggiungi azione",invested:"Capitale investito",current:"Valore attuale",profit:"Profitto / perdita totale",stocks:"Le mie azioni",empty:"Nessuna azione",emptySub:"Aggiungi la tua prima azione.",modal:"Aggiungi azione",name:"Nome",symbol:"Simbolo",buy:"Prezzo d'acquisto",quantity:"Quantità",currentInput:"Prezzo attuale (test)",cancel:"Annulla",save:"Salva",delete:"Elimina",shares:"azioni",error:"Controlla i dati."},
+pt:{welcome:"Meu portfólio",subtitle:"Acompanhe suas ações e lucros.",add:"Adicionar ação",invested:"Capital investido",current:"Valor atual",profit:"Lucro / prejuízo total",stocks:"Minhas ações",empty:"Nenhuma ação",emptySub:"Adicione sua primeira ação.",modal:"Adicionar ação",name:"Nome",symbol:"Símbolo",buy:"Preço de compra",quantity:"Quantidade",currentInput:"Preço atual (teste)",cancel:"Cancelar",save:"Salvar",delete:"Excluir",shares:"ações",error:"Verifique os dados."},
+tr:{welcome:"Portföyüm",subtitle:"Hisselerini ve kazançlarını takip et.",add:"Hisse ekle",invested:"Yatırılan sermaye",current:"Güncel değer",profit:"Toplam kâr / zarar",stocks:"Hisselerim",empty:"Henüz hisse yok",emptySub:"İlk hissenizi ekleyin.",modal:"Hisse ekle",name:"Hisse adı",symbol:"Hisse sembolü",buy:"Alış fiyatı",quantity:"Adet",currentInput:"Güncel fiyat (test)",cancel:"İptal",save:"Kaydet",delete:"Sil",shares:"hisse",error:"Bilgileri kontrol edin."},
+pl:{welcome:"Mój portfel",subtitle:"Śledź akcje i zyski.",add:"Dodaj akcję",invested:"Zainwestowany kapitał",current:"Aktualna wartość",profit:"Całkowity zysk / strata",stocks:"Moje akcje",empty:"Brak akcji",emptySub:"Dodaj pierwszą akcję.",modal:"Dodaj akcję",name:"Nazwa",symbol:"Symbol",buy:"Cena zakupu",quantity:"Ilość",currentInput:"Aktualna cena (test)",cancel:"Anuluj",save:"Zapisz",delete:"Usuń",shares:"akcji",error:"Sprawdź dane."},
+ja:{welcome:"マイポートフォリオ",subtitle:"株式と利益を管理します。",add:"株式を追加",invested:"投資額",current:"現在の価値",profit:"損益合計",stocks:"保有株式",empty:"株式はありません",emptySub:"最初の株式を追加してください。",modal:"株式を追加",name:"株式名",symbol:"銘柄コード",buy:"購入価格",quantity:"数量",currentInput:"現在価格（テスト）",cancel:"キャンセル",save:"保存",delete:"削除",shares:"株",error:"入力内容を確認してください。"},
+zh:{welcome:"我的投资组合",subtitle:"跟踪股票和收益。",add:"添加股票",invested:"投资资本",current:"当前价值",profit:"总收益 / 亏损",stocks:"我的股票",empty:"暂无股票",emptySub:"添加你的第一只股票。",modal:"添加股票",name:"股票名称",symbol:"股票代码",buy:"买入价格",quantity:"数量",currentInput:"当前价格（测试）",cancel:"取消",save:"保存",delete:"删除",shares:"股",error:"请检查输入。"}
+};
+
+let stocks = [];
+let language = "de";
+
+const currencyLocales = {
+EUR:"de-DE",USD:"en-US",GBP:"en-GB",CHF:"de-CH",
+JPY:"ja-JP",CAD:"en-CA",AUD:"en-AU"
+};
+
+function money(value) {
+  const currency = document.getElementById("currency").value;
+  return new Intl.NumberFormat(currencyLocales[currency], {
+    style:"currency",currency:currency
+  }).format(value);
+}
+
+function setLanguage() {
+  language = document.getElementById("language").value;
+  const t = translations[language];
+  document.documentElement.lang = language;
+  const map = {
+    welcome:"welcome",subtitle:"subtitle",add:"addText",
+    invested:"investedLabel",current:"currentLabel",
+    profit:"profitLabel",stocks:"stocksTitle",
+    modal:"modalTitle",name:"nameLabel",symbol:"symbolLabel",
+    buy:"buyLabel",quantity:"quantityLabel",
+    currentInput:"currentLabelInput",cancel:"cancelButton",
+    save:"saveButton"
+  };
+  Object.entries(map).forEach(([key,id])=>{
+    document.getElementById(id).textContent=t[key];
+  });
+  render();
+}
+
+function toggleTheme() {
+  document.body.classList.toggle("light");
+  document.getElementById("themeButton").textContent =
+    document.body.classList.contains("light") ? "🌙" : "☀️";
+}
+
+function openModal() {
+  document.getElementById("modalBg").style.display="flex";
+}
+function closeModal() {
+  document.getElementById("modalBg").style.display="none";
+}
+
+function addStock() {
+  const name = document.getElementById("stockName").value.trim();
+  const symbol = document.getElementById("stockSymbol").value.trim().toUpperCase();
+  const buy = Number(document.getElementById("buyPrice").value);
+  const quantity = Number(document.getElementById("quantity").value);
+  const current = Number(document.getElementById("currentPrice").value);
+
+  if(!name || !symbol || !Number.isFinite(buy) ||
+     !Number.isFinite(quantity) || !Number.isFinite(current) ||
+     buy<=0 || quantity<=0 || current<0) {
+    alert(translations[language].error);
+    return;
+  }
+
+  stocks.push({
+    id:Date.now()+Math.random(),
+    name,symbol,buy,quantity,current
+  });
+
+  ["stockName","stockSymbol","buyPrice","quantity","currentPrice"]
+    .forEach(id=>document.getElementById(id).value="");
+
+  closeModal();
+  render();
+}
+
+function removeStock(id) {
+  stocks=stocks.filter(s=>s.id!==id);
+  render();
+}
+
+function render() {
+  const invested = stocks.reduce((sum,s)=>sum+s.buy*s.quantity,0);
+  const current = stocks.reduce((sum,s)=>sum+s.current*s.quantity,0);
+  const profit = current-invested;
+  const percentage = invested ? profit/invested*100 : 0;
+  const t = translations[language];
+
+  document.getElementById("invested").textContent=money(invested);
+  document.getElementById("current").textContent=money(current);
+
+  const profitEl=document.getElementById("profit");
+  profitEl.textContent=(profit>0?"+":"")+money(profit);
+  profitEl.className="value "+(profit>=0?"green":"red");
+
+  const percentageEl=document.getElementById("percentage");
+  percentageEl.textContent=(percentage>0?"+":"")+percentage.toFixed(2)+" %";
+  percentageEl.className=profit>=0?"green":"red";
+
+  const list=document.getElementById("stockList");
+  list.innerHTML="";
+
+  if(!stocks.length) {
+    list.innerHTML='<div class="empty"><div style="font-size:35px">📈</div><h3>'+t.empty+'</h3><p>'+t.emptySub+'</p></div>';
+    return;
+  }
+
+  stocks.forEach(s=>{
+    const gain=(s.current-s.buy)*s.quantity;
+    const percent=(s.current-s.buy)/s.buy*100;
+    const article=document.createElement("div");
+    article.className="stock";
+
+    const info=document.createElement("div");
+    info.className="stock-info";
+
+    const name=document.createElement("div");
+    name.className="stock-name";
+    name.textContent=s.name;
+
+    const symbol=document.createElement("div");
+    symbol.className="stock-symbol";
+    symbol.textContent=s.symbol+" · "+s.quantity+" "+t.shares;
+
+    info.append(name,symbol);
+
+    const details=document.createElement("div");
+    details.style.textAlign="right";
+    details.innerHTML=
+      '<strong>'+money(s.current*s.quantity)+'</strong><div class="'+(gain>=0?"green":"red")+'" style="margin-top:5px">'+
+      (gain>0?"+":"")+money(gain)+' ('+(percent>0?"+":"")+percent.toFixed(2)+'%)</div>';
+
+    const del=document.createElement("button");
+    del.className="delete";
+    del.textContent="×";
+    del.title=t.delete;
+    del.onclick=()=>removeStock(s.id);
+
+    article.append(info,details,del);
+    list.append(article);
+  });
+}
+
+render();
+</script>
+</body>
+</html>
