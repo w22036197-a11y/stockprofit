@@ -448,10 +448,22 @@ async function afterLogin() {
 }
 
 function updateAccount() {
-  $("accountStatus").textContent=user ? user.email : t().guest;
-  $("authButton").classList.toggle("hidden",!!user);
-  $("logoutButton").classList.toggle("hidden",!user);
-  $("guestNotice").classList.toggle("hidden",!!user);
+    const metadata = user?.user_metadata || {};
+
+    const fullName = metadata.full_name || metadata.name || "";
+
+    const firstName =
+        metadata.given_name ||
+        metadata.first_name ||
+        fullName.trim().split(/\s+/)[0] ||
+        "Konto";
+
+    $("accountStatus").textContent = user ? firstName : t().guest;
+
+    $("authButton").classList.toggle("hidden", !!user);
+    $("logoutButton").classList.toggle("hidden", !user);
+    $("guestNotice").classList.toggle("hidden", !!user);
+}
 }
 
 /* =========================================
