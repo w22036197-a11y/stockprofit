@@ -486,7 +486,7 @@ async function loadStocks() {
     symbol:s.symbol,
     buy:Number(s.buy_price),
     quantity:Number(s.quantity),
-    current:Number(s.buy_price),
+    current:Number(s.current_price),
     exchange:s.exchange
   }));
 
@@ -501,6 +501,7 @@ async function saveStock(stock) {
       symbol:stock.symbol,
       quantity:stock.quantity,
       buy_price:stock.buy,
+      current_price:stock.current,
       purchase_currency:$("currency").value
     })
     .select()
@@ -510,7 +511,6 @@ async function saveStock(stock) {
 
   return data;
 }
-
 async function deleteStockFromDatabase(id) {
   const {error}=await db.from("stocks")
     .delete()
@@ -597,8 +597,8 @@ async function addStock() {
     if(user) {
       if(!db) throw new Error("Datenbankverbindung fehlt.");
       const saved=await saveStock(stock);
-      stock.id=saved.id;
-      stock.current=stock.buy;
+stock.id=saved.id;
+stock.current=Number(saved.current_price);
     }
 
     stocks.push(stock);
