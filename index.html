@@ -577,7 +577,7 @@ async function addStock() {
   const symbol=$("stockSymbol").value.trim().toUpperCase();
   const buy=Number($("buyPrice").value);
   const quantity=Number($("quantity").value);
-  const current=Number($("currentPrice").value);
+  const currentInput=$("currentPrice").value.trim(); const current=currentInput === "" ? NaN : Number(currentInput);
 
   if(!name || !symbol || !Number.isFinite(buy) ||
      !Number.isFinite(quantity) || !Number.isFinite(current) ||
