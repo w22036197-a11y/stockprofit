@@ -313,7 +313,7 @@ function setLanguage() {
     currentInput:"currentLabelInput",
     cancel:"stockCancel",save:"stockSave",
     login:"authButton",register:"registerButton",
-    logout:"logoutButton",guest:"accountStatus"
+    logout:"logoutButton"
   };
 
   Object.keys(map).forEach(key=>{
@@ -449,7 +449,6 @@ async function afterLogin() {
 
 function updateAccount() {
     const metadata = user?.user_metadata || {};
-
     const fullName = metadata.full_name || metadata.name || "";
 
     const firstName =
@@ -464,8 +463,6 @@ function updateAccount() {
     $("logoutButton").classList.toggle("hidden", !user);
     $("guestNotice").classList.toggle("hidden", !!user);
 }
-}
-
 /* =========================================
    6. DATENBANK
    ========================================= */
